@@ -1,0 +1,47 @@
+version: "3.9"
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    container_name: gateway
+    ports:
+      - "${GATEWAY_PORT:-3001}:3001"
+    depends_on:
+      - authentication
+    env_file:
+      - ./.env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  authentication:
+    build:
+      context: .
+      dockerfile: apps/authentication/Dockerfile
+    container_name: authentication
+    ports:
+      - "${AUTH_PORT:-3000}:3000"
+    depends_on:
+      - mongo
+    env_file:
+      - ./.env
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
